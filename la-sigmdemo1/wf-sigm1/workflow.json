@@ -3,45 +3,6 @@
         "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
         "contentVersion": "1.0.0.0",
         "actions": {
-            "Initialize_variables": {
-                "type": "InitializeVariable",
-                "inputs": {
-                    "variables": [
-                        {
-                            "name": "newText",
-                            "type": "string",
-                            "value": "The input was:"
-                        }
-                    ]
-                },
-                "runAfter": {
-                    "Condition": [
-                        "SUCCEEDED"
-                    ]
-                }
-            },
-            "Compose_-_Response": {
-                "type": "Compose",
-                "inputs": "@{variables('newText')}@{triggerBody()}",
-                "runAfter": {
-                    "Initialize_variables": [
-                        "SUCCEEDED"
-                    ]
-                }
-            },
-            "Response": {
-                "type": "Response",
-                "kind": "Http",
-                "inputs": {
-                    "statusCode": 200,
-                    "body": "@{outputs('Compose_-_Response')}  this is what was expected. Done!"
-                },
-                "runAfter": {
-                    "Compose_-_Response": [
-                        "SUCCEEDED"
-                    ]
-                }
-            },
             "Condition": {
                 "type": "If",
                 "expression": {
