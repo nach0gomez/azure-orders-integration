@@ -1,0 +1,11 @@
+{
+  "folders": [
+    {
+      "name": "la-sigmdemo1",
+      "path": "./la-sigmdemo1"
+    }
+  ],
+  "settings": {
+    "js/ts.experimental.useTsgo": false
+  }
+}
