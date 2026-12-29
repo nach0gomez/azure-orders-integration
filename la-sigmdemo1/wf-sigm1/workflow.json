@@ -14,7 +14,11 @@
                         }
                     ]
                 },
-                "runAfter": {}
+                "runAfter": {
+                    "Condition": [
+                        "SUCCEEDED"
+                    ]
+                }
             },
             "Compose_-_Response": {
                 "type": "Compose",
@@ -30,20 +34,90 @@
                 "kind": "Http",
                 "inputs": {
                     "statusCode": 200,
-                    "body": "@{outputs('Compose_-_Response')}@{variables('newText')} "
+                    "body": "@{outputs('Compose_-_Response')}  this is what was expected. Done!"
                 },
                 "runAfter": {
                     "Compose_-_Response": [
                         "SUCCEEDED"
                     ]
                 }
+            },
+            "Condition": {
+                "type": "If",
+                "expression": {
+                    "and": [
+                        {
+                            "greater": [
+                                "@triggerBody()?['amount']",
+                                0
+                            ]
+                        }
+                    ]
+                },
+                "actions": {
+                    "Response_1": {
+                        "type": "Response",
+                        "kind": "Http",
+                        "inputs": {
+                            "statusCode": 400,
+                            "body": {
+                                "message": "Order validated successfully"
+                            }
+                        }
+                    }
+                },
+                "else": {
+                    "actions": {
+                        "Response_2": {
+                            "type": "Response",
+                            "kind": "Http",
+                            "inputs": {
+                                "statusCode": 400,
+                                "body": {
+                                    "error": "Amount must be greater than zero"
+                                }
+                            }
+                        }
+                    }
+                },
+                "runAfter": {}
             }
         },
         "outputs": {},
         "triggers": {
             "When_an_HTTP_request_is_received": {
                 "type": "Request",
-                "kind": "Http"
+                "kind": "Http",
+                "inputs": {
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "orderId": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "customerId": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "amount": {
+                                "type": "number"
+                            },
+                            "currency": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 3
+                            }
+                        },
+                        "required": [
+                            "orderId",
+                            "customerId",
+                            "amount",
+                            "currency"
+                        ]
+                    }
+                },
+                "operationOptions": "EnableSchemaValidation"
             }
         }
     },
