@@ -20,9 +20,32 @@
                         "type": "Response",
                         "kind": "Http",
                         "inputs": {
-                            "statusCode": 400,
+                            "statusCode": 200,
                             "body": {
                                 "message": "Order validated successfully"
+                            }
+                        },
+                        "runAfter": {
+                            "Send_message": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Send_message": {
+                        "type": "ServiceProvider",
+                        "inputs": {
+                            "parameters": {
+                                "entityName": "orders",
+                                "message": {
+                                    "contentData": "@string(triggerBody())",
+                                    "contentType": "application/json",
+                                    "messageId": "@triggerBody()?['orderId']"
+                                }
+                            },
+                            "serviceProviderConfiguration": {
+                                "connectionName": "serviceBus-1",
+                                "operationId": "sendMessage",
+                                "serviceProviderId": "/serviceProviders/serviceBus"
                             }
                         }
                     }
