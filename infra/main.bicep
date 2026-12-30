@@ -140,6 +140,18 @@ resource logicApp 'Microsoft.Web/sites@2024-04-01' = {
           name: 'WEBSITE_CONTENTSHARE'
           value: logicAppName
         }
+        {
+          name: 'serviceBus_fullyQualifiedNamespace'
+          value: '${serviceBus.name}.servicebus.windows.net'
+        }
+        {
+          name: 'serviceBus_11_fullyQualifiedNamespace'
+          value: '${serviceBus.name}.servicebus.windows.net'
+        }
+        {
+          name: 'AzureBlob_blobStorageEndpoint'
+          value: ordersStorage.properties.primaryEndpoints.blob
+        }
       ]
     }
   }
