@@ -10,6 +10,7 @@ param containerName string = 'processed-orders'
 param runtimeStorageName string = 'stordrt${uniqueString(resourceGroup().id)}'
 param logicAppName string
 param planName string
+param hostLocation string = location
 
 resource serviceBus 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
   name: serviceBusName
@@ -61,13 +62,13 @@ resource ordersContainer 'Microsoft.Storage/storageAccounts/blobServices/contain
     publicAccess: 'None'
   }
   dependsOn: [
-    ordersStorage
+    // ordersStorage
   ]
 }
 
 resource runtimeStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: runtimeStorageName
-  location: location
+  location: hostLocation
   kind: 'StorageV2'
   sku: {
     name: 'Standard_LRS'
@@ -82,7 +83,7 @@ resource runtimeStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
 
 resource logicAppPlan 'Microsoft.Web/serverfarms@2024-04-01' = {
   name: planName
-  location: location
+  location: hostLocation
   kind: 'elastic'
   sku: {
     name: 'WS1'
@@ -99,7 +100,7 @@ var runtimeConnectionString = 'DefaultEndpointsProtocol=https;AccountName=${runt
 
 resource logicApp 'Microsoft.Web/sites@2024-04-01' = {
   name: logicAppName
-  location: location
+  location: hostLocation
   kind: 'functionapp,workflowapp'
 
   identity: {
@@ -154,5 +155,35 @@ resource logicApp 'Microsoft.Web/sites@2024-04-01' = {
         }
       ]
     }
+  }
+}
+
+
+var serviceBusRoles = [
+  '69a216fc-b8fb-44d8-bc22-1f3c2cd27a39'
+  '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0'
+]
+
+resource serviceBusAssignments 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for roleId in serviceBusRoles: {
+    name: guid(ordersQueue.id, logicApp.id, roleId)
+    scope: ordersQueue
+    properties: {
+      roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roleId)
+      principalId: logicApp.identity.principalId
+      principalType: 'ServicePrincipal'
+    }
+  }
+]
+
+var blobContributorRole = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+
+resource blobAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(ordersContainer.id, logicApp.id, blobContributorRole)
+  scope: ordersContainer
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', blobContributorRole)
+    principalId: logicApp.identity.principalId
+    principalType: 'ServicePrincipal'
   }
 }
