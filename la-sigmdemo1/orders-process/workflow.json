@@ -3,11 +3,6 @@
         "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
         "contentVersion": "1.0.0.0",
         "actions": {
-            "Compose_-_Order": {
-                "type": "Compose",
-                "inputs": "@triggerBody()?['contentData']",
-                "runAfter": {}
-            },
             "Complete_the_message_in_a_queue": {
                 "type": "ServiceProvider",
                 "inputs": {
@@ -22,65 +17,157 @@
                     }
                 },
                 "runAfter": {
-                    "Condition": [
+                    "Try_-_Process_Order": [
                         "SUCCEEDED"
                     ]
                 }
             },
-            "Check_if_order_exists": {
-                "type": "ServiceProvider",
-                "inputs": {
-                    "parameters": {
-                        "containerName": "processed-orders",
-                        "blobName": "@concat(triggerBody()?['messageId'], '.json')"
+            "Try_-_Process_Order": {
+                "type": "Scope",
+                "actions": {
+                    "Compose_-_Order": {
+                        "type": "Compose",
+                        "inputs": "@triggerBody()?['contentData']"
                     },
-                    "serviceProviderConfiguration": {
-                        "connectionName": "AzureBlob",
-                        "operationId": "blobExists",
-                        "serviceProviderId": "/serviceProviders/AzureBlob"
+                    "Check_if_order_exists": {
+                        "type": "ServiceProvider",
+                        "inputs": {
+                            "parameters": {
+                                "containerName": "processed-orders",
+                                "blobName": "@concat(triggerBody()?['messageId'], '.json')"
+                            },
+                            "serviceProviderConfiguration": {
+                                "connectionName": "AzureBlob",
+                                "operationId": "blobExists",
+                                "serviceProviderId": "/serviceProviders/AzureBlob"
+                            }
+                        },
+                        "runAfter": {
+                            "Compose_-_Order": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Condition": {
+                        "type": "If",
+                        "expression": {
+                            "and": [
+                                {
+                                    "equals": [
+                                        "@toLower(string(body('Check_if_order_exists')?['isBlobExists']))",
+                                        true
+                                    ]
+                                }
+                            ]
+                        },
+                        "actions": {},
+                        "else": {
+                            "actions": {
+                                "Upload_blob_to_storage_container": {
+                                    "type": "ServiceProvider",
+                                    "inputs": {
+                                        "parameters": {
+                                            "containerName": "processed-orders",
+                                            "blobName": "@concat(triggerBody()?['messageId'], '.json')",
+                                            "content": "@string(triggerBody()?['contentData'])"
+                                        },
+                                        "serviceProviderConfiguration": {
+                                            "connectionName": "AzureBlob",
+                                            "operationId": "uploadBlob",
+                                            "serviceProviderId": "/serviceProviders/AzureBlob"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "runAfter": {
+                            "Check_if_order_exists": [
+                                "SUCCEEDED"
+                            ]
+                        }
                     }
                 },
                 "runAfter": {
-                    "Compose_-_Order": [
+                    "Parse_JSON": [
                         "SUCCEEDED"
                     ]
                 }
             },
-            "Condition": {
-                "type": "If",
-                "expression": {
-                    "and": [
-                        {
-                            "equals": [
-                                "@toLower(string(body('Check_if_order_exists')?['isBlobExists']))",
-                                true
-                            ]
-                        }
-                    ]
-                },
-                "actions": {},
-                "else": {
-                    "actions": {
-                        "Upload_blob_to_storage_container": {
-                            "type": "ServiceProvider",
-                            "inputs": {
-                                "parameters": {
-                                    "containerName": "processed-orders",
-                                    "blobName": "@concat(triggerBody()?['messageId'], '.json')",
-                                    "content": "@string(triggerBody()?['contentData'])"
-                                },
-                                "serviceProviderConfiguration": {
-                                    "connectionName": "AzureBlob",
-                                    "operationId": "uploadBlob",
-                                    "serviceProviderId": "/serviceProviders/AzureBlob"
-                                }
+            "Catch_-_Handle_Error": {
+                "type": "Scope",
+                "actions": {
+                    "Abandon_the_message_in_a_queue": {
+                        "type": "ServiceProvider",
+                        "inputs": {
+                            "parameters": {
+                                "queueName": "orders",
+                                "lockToken": "@triggerBody()?['lockToken']"
+                            },
+                            "serviceProviderConfiguration": {
+                                "connectionName": "serviceBus",
+                                "operationId": "abandonQueueMessageV2",
+                                "serviceProviderId": "/serviceProviders/serviceBus"
                             }
                         }
                     }
                 },
                 "runAfter": {
-                    "Check_if_order_exists": [
-                        "SUCCEEDED"
+                    "Try_-_Process_Order": [
+                        "TIMEDOUT",
+                        "FAILED"
+                    ]
+                }
+            },
+            "Parse_JSON": {
+                "type": "ParseJson",
+                "inputs": {
+                    "content": "@json(string(triggerBody()?['contentData']))",
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "orderId": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "customerId": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "amount": {
+                                "type": "number"
+                            },
+                            "currency": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 3
+                            }
+                        },
+                        "required": [
+                            "orderId",
+                            "customerId",
+                            "amount",
+                            "currency"
+                        ]
+                    }
+                },
+                "runAfter": {}
+            },
+            "Dead-letter_the_message_in_a_queue": {
+                "type": "ServiceProvider",
+                "inputs": {
+                    "parameters": {
+                        "queueName": "orders",
+                        "lockToken": "@triggerBody()?['lockToken']"
+                    },
+                    "serviceProviderConfiguration": {
+                        "connectionName": "serviceBus",
+                        "operationId": "deadLetterQueueMessageV2",
+                        "serviceProviderId": "/serviceProviders/serviceBus"
+                    }
+                },
+                "runAfter": {
+                    "Parse_JSON": [
+                        "FAILED"
                     ]
                 }
             }
