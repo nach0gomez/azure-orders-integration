@@ -1,11 +1,16 @@
 {
   "folders": [
     {
-      "name": "ws-sigm",
-      "path": "./"
+        "path": "."
+    },
+    {
+        "path": "logic-app"
     }
-  ],
+],
   "settings": {
-    "js/ts.experimental.useTsgo": false
+    "js/ts.experimental.useTsgo": false,
+    "files.exclude": {
+    "logic-app": true
+}
   }
 }
