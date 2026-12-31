@@ -40,3 +40,32 @@ jobs:
           name: logic-app
           path: logic-app.zip
           retention-days: 7
+
+  deploy:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: logic-app
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Logic App
+        run: |
+          az logicapp deployment source config-zip \
+            --resource-group rg-orders-dev \
+            --name la-orders-dev-nacho \
+            --src logic-app.zip
