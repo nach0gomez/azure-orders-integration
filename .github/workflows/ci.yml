@@ -1,0 +1,42 @@
+name: CI - Azure Orders Integration
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Bicep
+        run: |
+          az bicep lint --file infra/main.bicep
+
+      - name: Validate JSON
+        run: |
+          python -m json.tool logic-app/host.json
+          python -m json.tool logic-app/connections.json
+          python -m json.tool logic-app/orders-ingest/workflow.json
+          python -m json.tool logic-app/orders-process/workflow.json
+
+      - name: Package Logic App
+        run: |
+          cd logic-app
+          zip -r ../logic-app.zip host.json connections.json orders-ingest orders-process
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: logic-app
+          path: logic-app.zip
+          retention-days: 7
