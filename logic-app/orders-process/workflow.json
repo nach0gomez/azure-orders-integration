@@ -55,7 +55,7 @@
                                 {
                                     "equals": [
                                         "@toLower(string(body('Check_if_order_exists')?['isBlobExists']))",
-                                        true
+                                        "@string(true)"
                                     ]
                                 }
                             ]
