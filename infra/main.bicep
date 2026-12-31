@@ -153,6 +153,38 @@ resource logicApp 'Microsoft.Web/sites@2024-04-01' = {
           name: 'AzureBlob_blobStorageEndpoint'
           value: ordersStorage.properties.primaryEndpoints.blob
         }
+        {
+          name: 'FUNCTIONS_INPROC_NET8_ENABLED'
+          value: '1'
+        }
+        {
+          name: 'LOGIC_APPS_CUSTOMCODE_DOTNETVERSION'
+          value: 'net10.0'
+        }
+        {
+          name: 'WORKFLOWS_TENANT_ID'
+          value: tenant().tenantId
+        }
+        {
+          name: 'WORKFLOWS_SUBSCRIPTION_ID'
+          value: subscription().subscriptionId
+        }
+        {
+          name: 'WORKFLOWS_RESOURCE_GROUP_NAME'
+          value: resourceGroup().name
+        }
+        {
+          name: 'WORKFLOWS_LOCATION_NAME'
+          value: location
+        }
+        {
+          name: 'WORKFLOWS_MANAGEMENT_BASE_URI'
+          value: environment().resourceManager
+        }
+        {
+          name: 'Workflows.DynamicConnection.DefaultAuthenticationAudience'
+          value: environment().authentication.audiences[0]
+        }
       ]
     }
   }
